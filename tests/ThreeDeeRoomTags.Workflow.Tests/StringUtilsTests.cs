@@ -40,7 +40,9 @@ namespace ThreeDeeRoomTags.Workflow.Tests
         [Theory]
         [InlineData("2' 6\"", 30)]
         [InlineData("2'6\"", 30)]
+        [InlineData("2'-6\"", 30)]
         [InlineData("2'", 24)]
+        [InlineData("6\" ", 6)]
         [InlineData("6\"", 6)]
         [InlineData("0' 1/2\"", 0.5)]
         [InlineData("1' 3/4\"", 12.75)]
@@ -85,6 +87,7 @@ namespace ThreeDeeRoomTags.Workflow.Tests
         [Theory]
         [InlineData("50603", 66.1875)]
         [InlineData("10000", 12)]
+        [InlineData("120603", 150.1875)]
         public void ReadsFiveOrMoreDigitsAsPackedFeetInchesSixteenths(string input, double expectedInches)
         {
             InCulture("en-US", () =>
@@ -133,10 +136,15 @@ namespace ThreeDeeRoomTags.Workflow.Tests
         /// indicator, which the dialog surfaces as an unreadable height. Previously this
         /// threw a FormatException into a catch that swallowed it to the same zero — same
         /// outcome, by accident rather than on purpose.
+        ///
+        /// The row with inches is the one that proves the failure is reported rather than
+        /// merely defaulted: without it, unreadable feet read as zero feet, and the inches
+        /// would come back as a plausible height.
         /// </summary>
         [Theory]
         [InlineData("1.2.3'")]
         [InlineData(".'")]
+        [InlineData("1.2.3' 6\"")]
         public void ReturnsZeroForFeetThatAreNotANumber(string input)
         {
             InCulture("de-DE", () =>
