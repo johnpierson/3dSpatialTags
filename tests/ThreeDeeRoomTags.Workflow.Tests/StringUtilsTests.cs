@@ -51,6 +51,23 @@ namespace ThreeDeeRoomTags.Workflow.Tests
                 Assert.Equal(expectedInches, StringUtils.ParseStringFeetAndInches(input), 6));
         }
 
+        /// <summary>
+        /// Regression test for B-03. With no whole-inch part, the inch group used to backtrack
+        /// into a multi-digit numerator: "15/16\"" read as 1 5/16" (1.3125), not 0.9375.
+        /// </summary>
+        [Theory]
+        [InlineData("15/16\"", 0.9375)]
+        [InlineData("11/16\"", 0.6875)]
+        [InlineData("1' 15/16\"", 12.9375)]
+        [InlineData("0 15/16\"", 0.9375)]
+        [InlineData("12 15/16\"", 12.9375)]
+        [InlineData("1' 6 1/2\"", 18.5)]
+        public void ParsesTwoDigitNumerators(string input, double expectedInches)
+        {
+            InCulture("en-US", () =>
+                Assert.Equal(expectedInches, StringUtils.ParseStringFeetAndInches(input), 6));
+        }
+
         [Theory]
         [InlineData("")]
         [InlineData("   ")]
