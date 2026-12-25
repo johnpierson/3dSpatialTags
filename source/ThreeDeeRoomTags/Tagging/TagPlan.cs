@@ -131,8 +131,10 @@ namespace ThreeDeeRoomTags.Tagging
         public List<TagOperation> Operations { get; set; } = new List<TagOperation>();
 
         /// <summary>
-        /// Tags whose spatial element no longer exists. Counted and reported, not deleted:
-        /// removing elements from somebody's model is not something to do without being asked.
+        /// Tags whose spatial element no longer exists: gone from its document, or, when
+        /// updating, still in it but unplaced — Revit's "deleted but remains in the project".
+        /// Each tag counts once. Counted and reported, not deleted or moved: removing elements
+        /// from somebody's model is not something to do without being asked.
         /// </summary>
         public int OrphanedTagCount { get; set; }
     }

@@ -430,6 +430,140 @@ namespace ThreeDeeRoomTags.Workflow.Tests
             Assert.Equal(0, plan.OrphanedTagCount);
         }
 
+        /// <summary>
+        /// REGRESSION, finding B-04.
+        ///
+        /// Deleting a room from a plan view does not delete it: Revit keeps it as "Not Placed",
+        /// with the same UniqueId and no location. The document lookup still finds it, so the
+        /// caller does not call its tag missing — and the planner skipped the room before
+        /// looking for that tag. The tag sat at the old position with the old name and number
+        /// and nothing was said. It is counted now, and left exactly where it is.
+        /// </summary>
+        [Fact]
+        public void CountsTheTagOfARoomDeletedButStillInTheProject()
+        {
+            var plan = TagPlanner.Plan(
+                new[] { Room("room-1", placed: false) },
+                new[] { Tag("tag-a", "room-1") },
+                updateExisting: true);
+
+            Assert.Equal(1, plan.OrphanedTagCount);
+
+            var operation = Assert.Single(plan.Operations);
+            Assert.Equal(TagOperationKind.Skip, operation.Kind);
+            Assert.Equal(SkipReason.NotPlaced, operation.Reason);
+            Assert.Null(operation.ExistingTagId);
+        }
+
+        [Fact]
+        public void CountsTheTagOfAnUnplacedLinkedRoomForItsOwnPlacement()
+        {
+            var plan = TagPlanner.Plan(
+                new[] { Room("room-1", placed: false, link: "link-A") },
+                new[]
+                {
+                    Tag("tag-for-A", StoredFor("room-1", "link-A")),
+                    Tag("tag-for-B", StoredFor("room-1", "link-B"))
+                },
+                updateExisting: true);
+
+            Assert.Equal(1, plan.OrphanedTagCount);
+        }
+
+        /// <summary>
+        /// Two tags for one unplaced room are two stale tags. Both are reported.
+        /// </summary>
+        [Fact]
+        public void CountsEveryTagOfAnUnplacedRoom()
+        {
+            var plan = TagPlanner.Plan(
+                new[] { Room("room-1", placed: false) },
+                new[] { Tag("tag-first", "room-1"), Tag("tag-second", "room-1") },
+                updateExisting: true);
+
+            Assert.Equal(2, plan.OrphanedTagCount);
+        }
+
+        /// <summary>
+        /// One tag is one tag, however many reasons there are to report it.
+        /// </summary>
+        [Fact]
+        public void DoesNotCountTheTagOfAnUnplacedRoomTwice()
+        {
+            var plan = TagPlanner.Plan(
+                new[] { Room("room-1", placed: false), Room("room-1", placed: false) },
+                new[] { Tag("tag-a", "room-1", sourceMissing: true) },
+                updateExisting: true);
+
+            Assert.Equal(1, plan.OrphanedTagCount);
+        }
+
+        /// <summary>
+        /// Whichever order the two arrive in, a tag a placed element has just adopted has a
+        /// live element in front of it.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void DoesNotCountATagClaimedByAPlacedElement(bool unplacedFirst)
+        {
+            var unplaced = Room("room-1", placed: false);
+            var placed = Room("room-1");
+
+            var plan = TagPlanner.Plan(
+                unplacedFirst ? new[] { unplaced, placed } : new[] { placed, unplaced },
+                new[] { Tag("tag-a", "room-1") },
+                updateExisting: true);
+
+            Assert.Equal(0, plan.OrphanedTagCount);
+            Assert.Equal("tag-a", Assert.Single(plan.Operations, o => o.Kind == TagOperationKind.Update).ExistingTagId);
+        }
+
+        /// <summary>
+        /// Only an exact identity counts. A bare-id tag might be the host's own, or another
+        /// placement's from before identities existed; it is not this run's to call stale.
+        /// </summary>
+        [Fact]
+        public void DoesNotCountALegacyTagForAnUnplacedLinkedRoom()
+        {
+            var plan = TagPlanner.Plan(
+                new[] { Room("room-1", placed: false, link: "link-A") },
+                new[] { Tag("tag-legacy", "room-1") },
+                updateExisting: true);
+
+            Assert.Equal(0, plan.OrphanedTagCount);
+        }
+
+        /// <summary>
+        /// A room with a blank name or number is still there and still placed. Its tag is not
+        /// for something that no longer exists, and saying so would be wrong.
+        /// </summary>
+        [Fact]
+        public void DoesNotCountTheTagOfARoomWithABlankName()
+        {
+            var plan = TagPlanner.Plan(
+                new[] { Room("room-1", name: "") },
+                new[] { Tag("tag-a", "room-1") },
+                updateExisting: true);
+
+            Assert.Equal(0, plan.OrphanedTagCount);
+            Assert.Equal(SkipReason.MissingNameOrNumber, Assert.Single(plan.Operations).Reason);
+        }
+
+        /// <summary>
+        /// With updating off, existing tags are not this run's concern.
+        /// </summary>
+        [Fact]
+        public void DoesNotCountTheTagOfAnUnplacedRoomWhenUpdatingIsOff()
+        {
+            var plan = TagPlanner.Plan(
+                new[] { Room("room-1", placed: false) },
+                new[] { Tag("tag-a", "room-1") },
+                updateExisting: false);
+
+            Assert.Equal(0, plan.OrphanedTagCount);
+        }
+
         [Fact]
         public void ReportsNoOrphansWhenNothingIsMissing()
         {
