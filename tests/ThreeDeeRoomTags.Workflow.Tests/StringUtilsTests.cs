@@ -62,6 +62,22 @@ namespace ThreeDeeRoomTags.Workflow.Tests
         }
 
         /// <summary>
+        /// Regression test for B-05. A zero denominator used to come back as Infinity or NaN,
+        /// both of which slip past the caller's "&lt;= 0 means unreadable" checks; Infinity was
+        /// saved to settings and either could reach Parameter.Set.
+        /// </summary>
+        [Theory]
+        [InlineData("1/0\"")]
+        [InlineData("0/0\"")]
+        [InlineData("1' 1/0\"")]
+        [InlineData("-1/0\"")]
+        public void ReturnsZeroForANonFiniteResult(string input)
+        {
+            InCulture("en-US", () =>
+                Assert.Equal(0, StringUtils.ParseStringFeetAndInches(input)));
+        }
+
+        /// <summary>
         /// A bare number shorter than five digits matches nothing and comes back as zero,
         /// which the dialog surfaces as "unreadable". Documented because it is a reasonable
         /// thing for a user to type and the field's help text does not rule it out.
