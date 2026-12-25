@@ -54,7 +54,6 @@
       5.8:1. Kept separate from Interlude.Accent so the primary button's fill is untouched.
   -->
   <SolidColorBrush x:Key="Interlude.Focus" Color="#C81048" />
-  <SolidColorBrush x:Key="Interlude.Success" Color="#00B36B" />
   <Color x:Key="Interlude.ShadowColor">#FF000000</Color>
 
   <!-- ==================================================================================
@@ -64,7 +63,6 @@
   <!-- Square shape: the corner radius is zero everywhere, small controls included. -->
   <CornerRadius x:Key="Interlude.CornerRadius">0</CornerRadius>
   <CornerRadius x:Key="Interlude.SmallCornerRadius">0</CornerRadius>
-  <sys:Double x:Key="Interlude.CornerRadiusValue">0</sys:Double>
 
   <sys:Double x:Key="Interlude.FontSize">13</sys:Double>
   <sys:Double x:Key="Interlude.FontSizeSmall">11</sys:Double>
@@ -77,14 +75,10 @@
   -->
   <FontFamily x:Key="Interlude.FontFamily">pack://application:,,,/ThreeDeeRoomTags;component/Fonts/#Space Grotesk, Segoe UI Variable Text, Segoe UI, Tahoma</FontFamily>
 
-  <sys:Double x:Key="Interlude.Spacing">8</sys:Double>
-  <sys:Double x:Key="Interlude.SpacingSmall">4</sys:Double>
-  <sys:Double x:Key="Interlude.SpacingLarge">16</sys:Double>
   <sys:Double x:Key="Interlude.ControlHeight">28</sys:Double>
   <Thickness x:Key="Interlude.ControlPadding">8,2,8,2</Thickness>
 
   <Thickness x:Key="Interlude.BorderThickness">2</Thickness>
-  <sys:Double x:Key="Interlude.BorderWidthValue">2</sys:Double>
   <Thickness x:Key="Interlude.EdgeThickness">0,0,0,2</Thickness>
   <Thickness x:Key="Interlude.UnderlineThickness">0,0,0,2</Thickness>
 
@@ -122,19 +116,6 @@
     <Setter Property="FontSize" Value="{DynamicResource Interlude.FontSize}" />
     <Setter Property="FontFamily" Value="{DynamicResource Interlude.FontFamily}" />
     <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
-  </Style>
-
-  <!--
-      WPF's Label is a ContentControl, so it does not inherit the TextBlock style above. It gets
-      the same treatment here rather than being banned from the markup.
-  -->
-  <Style TargetType="{x:Type Label}">
-    <Setter Property="Foreground" Value="{DynamicResource Interlude.Foreground}" />
-    <Setter Property="FontSize" Value="{DynamicResource Interlude.FontSize}" />
-    <Setter Property="FontFamily" Value="{DynamicResource Interlude.FontFamily}" />
-    <Setter Property="FontWeight" Value="{DynamicResource Interlude.LabelFontWeight}" />
-    <Setter Property="Padding" Value="0" />
-    <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
 
   <!--
@@ -316,37 +297,6 @@
     </Setter>
   </Style>
 
-  <Style x:Key="Interlude.LinkButton" TargetType="{x:Type Button}">
-    <Setter Property="Foreground" Value="{DynamicResource Interlude.Accent}" />
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="Padding" Value="0" />
-    <Setter Property="Cursor" Value="Hand" />
-    <Setter Property="HorizontalAlignment" Value="Left" />
-    <Setter Property="FontSize" Value="{DynamicResource Interlude.FontSizeSmall}" />
-    <Setter Property="FontFamily" Value="{DynamicResource Interlude.FontFamily}" />
-    <Setter Property="Template">
-      <Setter.Value>
-        <ControlTemplate TargetType="{x:Type Button}">
-          <TextBlock x:Name="Text"
-                     Text="{TemplateBinding Content}"
-                     Foreground="{TemplateBinding Foreground}"
-                     FontSize="{TemplateBinding FontSize}"
-                     FontFamily="{TemplateBinding FontFamily}" />
-          <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="Text" Property="TextDecorations" Value="Underline" />
-            </Trigger>
-            <Trigger Property="IsEnabled" Value="False">
-              <Setter TargetName="Text" Property="Foreground"
-                      Value="{DynamicResource Interlude.ForegroundDisabled}" />
-            </Trigger>
-          </ControlTemplate.Triggers>
-        </ControlTemplate>
-      </Setter.Value>
-    </Setter>
-  </Style>
-
   <Style TargetType="{x:Type CheckBox}">
     <Setter Property="Foreground" Value="{DynamicResource Interlude.Foreground}" />
     <Setter Property="FontSize" Value="{DynamicResource Interlude.FontSize}" />
@@ -397,47 +347,6 @@
                       Value="{DynamicResource Interlude.ControlBackgroundDisabled}" />
               <Setter TargetName="Box" Property="BorderBrush"
                       Value="{DynamicResource Interlude.ForegroundDisabled}" />
-              <Setter Property="Foreground" Value="{DynamicResource Interlude.ForegroundDisabled}" />
-              <Setter Property="Cursor" Value="Arrow" />
-            </Trigger>
-          </ControlTemplate.Triggers>
-        </ControlTemplate>
-      </Setter.Value>
-    </Setter>
-  </Style>
-
-  <Style TargetType="{x:Type RadioButton}">
-    <Setter Property="Foreground" Value="{DynamicResource Interlude.Foreground}" />
-    <Setter Property="FontSize" Value="{DynamicResource Interlude.FontSize}" />
-    <Setter Property="FontFamily" Value="{DynamicResource Interlude.FontFamily}" />
-    <Setter Property="FontWeight" Value="{DynamicResource Interlude.LabelFontWeight}" />
-    <Setter Property="Cursor" Value="Hand" />
-    <Setter Property="Template">
-      <Setter.Value>
-        <ControlTemplate TargetType="{x:Type RadioButton}">
-          <StackPanel Orientation="Horizontal" Background="Transparent">
-            <Grid Width="18" Height="18" VerticalAlignment="Center">
-              <Ellipse x:Name="Ring"
-                       Stroke="{DynamicResource Interlude.BorderStrong}"
-                       StrokeThickness="{DynamicResource Interlude.BorderWidthValue}"
-                       Fill="{DynamicResource Interlude.ControlBackground}" />
-              <Ellipse x:Name="Dot"
-                       Width="8" Height="8"
-                       Fill="{DynamicResource Interlude.Accent}"
-                       Visibility="Collapsed" />
-            </Grid>
-            <ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True" />
-          </StackPanel>
-          <ControlTemplate.Triggers>
-            <Trigger Property="IsChecked" Value="True">
-              <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
-            </Trigger>
-            <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource Interlude.Accent}" />
-            </Trigger>
-            <Trigger Property="IsEnabled" Value="False">
-              <Setter TargetName="Ring" Property="Fill"
-                      Value="{DynamicResource Interlude.ControlBackgroundDisabled}" />
               <Setter Property="Foreground" Value="{DynamicResource Interlude.ForegroundDisabled}" />
               <Setter Property="Cursor" Value="Arrow" />
             </Trigger>
@@ -667,65 +576,6 @@
     </Setter>
   </Style>
 
-  <Style TargetType="{x:Type ProgressBar}">
-    <Setter Property="Foreground" Value="{DynamicResource Interlude.Accent}" />
-    <Setter Property="Background" Value="{DynamicResource Interlude.ControlBackground}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource Interlude.Border}" />
-    <Setter Property="BorderThickness" Value="{DynamicResource Interlude.BorderThickness}" />
-    <Setter Property="Height" Value="14" />
-    <Setter Property="Template">
-      <Setter.Value>
-        <ControlTemplate TargetType="{x:Type ProgressBar}">
-          <Border Background="{TemplateBinding Background}"
-                  BorderBrush="{TemplateBinding BorderBrush}"
-                  BorderThickness="{TemplateBinding BorderThickness}"
-                  CornerRadius="{DynamicResource Interlude.CornerRadius}"
-                  Effect="{DynamicResource Interlude.ControlShadow}"
-                  SnapsToDevicePixels="True">
-            <Grid ClipToBounds="True">
-              <Rectangle x:Name="PART_Track" />
-              <Rectangle x:Name="PART_Indicator"
-                         HorizontalAlignment="Left"
-                         Fill="{TemplateBinding Foreground}" />
-              <Rectangle x:Name="Sweep"
-                         Width="70"
-                         HorizontalAlignment="Left"
-                         Fill="{TemplateBinding Foreground}"
-                         Visibility="Collapsed">
-                <Rectangle.RenderTransform>
-                  <TranslateTransform x:Name="SweepOffset" X="-70" />
-                </Rectangle.RenderTransform>
-              </Rectangle>
-            </Grid>
-          </Border>
-          <ControlTemplate.Triggers>
-            <!--
-                Indeterminate: WPF sizes PART_Indicator from Value, which means nothing here, so
-                it is hidden and a fixed-width block is swept across instead. The grid clips the
-                travel, so a bar narrower than the sweep simply spends longer empty at each end.
-            -->
-            <Trigger Property="IsIndeterminate" Value="True">
-              <Setter TargetName="PART_Indicator" Property="Visibility" Value="Collapsed" />
-              <Setter TargetName="Sweep" Property="Visibility" Value="Visible" />
-              <Trigger.EnterActions>
-                <BeginStoryboard x:Name="SweepStoryboard">
-                  <Storyboard RepeatBehavior="Forever">
-                    <DoubleAnimation Storyboard.TargetName="SweepOffset"
-                                     Storyboard.TargetProperty="X"
-                                     From="-70" To="640" Duration="0:0:1.6" />
-                  </Storyboard>
-                </BeginStoryboard>
-              </Trigger.EnterActions>
-              <Trigger.ExitActions>
-                <StopStoryboard BeginStoryboardName="SweepStoryboard" />
-              </Trigger.ExitActions>
-            </Trigger>
-          </ControlTemplate.Triggers>
-        </ControlTemplate>
-      </Setter.Value>
-    </Setter>
-  </Style>
-
   <!-- ==================================================================================
        Containers.
        ================================================================================== -->
@@ -741,37 +591,6 @@
   <Style x:Key="Interlude.CardWithShadow" TargetType="{x:Type Border}"
          BasedOn="{StaticResource Interlude.Card}">
     <Setter Property="Effect" Value="{DynamicResource Interlude.CardShadow}" />
-  </Style>
-
-  <Style TargetType="{x:Type GroupBox}">
-    <Setter Property="Foreground" Value="{DynamicResource Interlude.Foreground}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource Interlude.Border}" />
-    <Setter Property="FontSize" Value="{DynamicResource Interlude.FontSize}" />
-    <Setter Property="FontFamily" Value="{DynamicResource Interlude.FontFamily}" />
-    <Setter Property="Template">
-      <Setter.Value>
-        <ControlTemplate TargetType="{x:Type GroupBox}">
-          <Border Background="{DynamicResource Interlude.Surface}"
-                  BorderBrush="{TemplateBinding BorderBrush}"
-                  BorderThickness="{DynamicResource Interlude.BorderThickness}"
-                  CornerRadius="{DynamicResource Interlude.CornerRadius}"
-                  Effect="{DynamicResource Interlude.ControlShadow}">
-            <DockPanel>
-              <Border DockPanel.Dock="Top"
-                      Background="{DynamicResource Interlude.SurfaceAlt}"
-                      BorderBrush="{TemplateBinding BorderBrush}"
-                      BorderThickness="{DynamicResource Interlude.EdgeThickness}"
-                      Padding="10,6">
-                <ContentPresenter ContentSource="Header"
-                                  TextElement.FontWeight="{DynamicResource Interlude.HeadingFontWeight}"
-                                  TextElement.Foreground="{DynamicResource Interlude.Foreground}" />
-              </Border>
-              <ContentPresenter Margin="{TemplateBinding Padding}" />
-            </DockPanel>
-          </Border>
-        </ControlTemplate>
-      </Setter.Value>
-    </Setter>
   </Style>
 
   <Style TargetType="{x:Type TabControl}">
@@ -826,65 +645,6 @@
                       Value="{DynamicResource Interlude.SurfaceAlt}" />
               <Setter Property="Foreground" Value="{DynamicResource Interlude.Foreground}" />
             </MultiTrigger>
-          </ControlTemplate.Triggers>
-        </ControlTemplate>
-      </Setter.Value>
-    </Setter>
-  </Style>
-
-  <Style TargetType="{x:Type ListBox}">
-    <Setter Property="Background" Value="{DynamicResource Interlude.ControlBackground}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource Interlude.Border}" />
-    <Setter Property="BorderThickness" Value="{DynamicResource Interlude.BorderThickness}" />
-    <Setter Property="Foreground" Value="{DynamicResource Interlude.Foreground}" />
-    <Setter Property="FontSize" Value="{DynamicResource Interlude.FontSize}" />
-    <Setter Property="FontFamily" Value="{DynamicResource Interlude.FontFamily}" />
-    <Setter Property="Padding" Value="2" />
-    <Setter Property="Template">
-      <Setter.Value>
-        <ControlTemplate TargetType="{x:Type ListBox}">
-          <Border Background="{TemplateBinding Background}"
-                  BorderBrush="{TemplateBinding BorderBrush}"
-                  BorderThickness="{TemplateBinding BorderThickness}"
-                  CornerRadius="{DynamicResource Interlude.CornerRadius}"
-                  Effect="{DynamicResource Interlude.ControlShadow}">
-            <ScrollViewer Padding="{TemplateBinding Padding}"
-                          VerticalScrollBarVisibility="Auto"
-                          HorizontalScrollBarVisibility="Disabled">
-              <ItemsPresenter />
-            </ScrollViewer>
-          </Border>
-        </ControlTemplate>
-      </Setter.Value>
-    </Setter>
-  </Style>
-
-  <Style TargetType="{x:Type ListBoxItem}">
-    <Setter Property="Foreground" Value="{DynamicResource Interlude.Foreground}" />
-    <Setter Property="Padding" Value="8,5" />
-    <Setter Property="Template">
-      <Setter.Value>
-        <ControlTemplate TargetType="{x:Type ListBoxItem}">
-          <Border x:Name="Surface"
-                  Background="Transparent"
-                  CornerRadius="{DynamicResource Interlude.CornerRadius}"
-                  Padding="{TemplateBinding Padding}"
-                  Margin="0,1">
-            <ContentPresenter />
-          </Border>
-          <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="Surface" Property="Background"
-                      Value="{DynamicResource Interlude.ControlBackgroundHover}" />
-            </Trigger>
-            <Trigger Property="IsSelected" Value="True">
-              <Setter TargetName="Surface" Property="Background"
-                      Value="{DynamicResource Interlude.Accent}" />
-              <Setter Property="Foreground" Value="{DynamicResource Interlude.AccentForeground}" />
-            </Trigger>
-            <Trigger Property="IsEnabled" Value="False">
-              <Setter Property="Foreground" Value="{DynamicResource Interlude.ForegroundDisabled}" />
-            </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
