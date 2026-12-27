@@ -79,6 +79,27 @@ namespace ThreeDeeRoomTags.Workflow.Tests
         }
 
         /// <summary>
+        /// The update path reads the element back off the operation to move and rewrite the
+        /// tag, so an update that lost it would only fail inside Revit. Both ways of reaching
+        /// an update — an exact match and a legacy adoption — are covered.
+        /// </summary>
+        [Fact]
+        public void AnUpdateCarriesTheElementItIsFor()
+        {
+            var sources = new[] { Room("room-1"), Room("room-2", link: "link-A") };
+
+            var plan = TagPlanner.Plan(
+                sources,
+                new[] { Tag("tag-a", "room-1"), Tag("tag-legacy", "room-2") },
+                updateExisting: true);
+
+            Assert.Equal(2, plan.Operations.Count);
+            Assert.All(plan.Operations, o => Assert.Equal(TagOperationKind.Update, o.Kind));
+            Assert.Same(sources[0], plan.Operations[0].Source);
+            Assert.Same(sources[1], plan.Operations[1].Source);
+        }
+
+        /// <summary>
         /// With updating off, the dialog promises "a fresh set every time" — so a matching tag
         /// is not adopted even though one exists.
         /// </summary>
@@ -111,6 +132,27 @@ namespace ThreeDeeRoomTags.Workflow.Tests
             Assert.Equal(SkipReason.NotEditable, operation.Reason);
         }
 
+        /// <summary>
+        /// Skipping a tag it may not edit must not use that tag up. If it did, a second element
+        /// with the same identity would find nothing left to match and place a new tag on top
+        /// of the one the first was told to leave alone.
+        /// </summary>
+        [Fact]
+        public void ASecondElementWithTheSameIdentityDoesNotGetPastATagItMayNotEdit()
+        {
+            var plan = TagPlanner.Plan(
+                new[] { Room("room-1"), Room("room-1") },
+                new[] { Tag("tag-a", "room-1", editable: false) },
+                updateExisting: true);
+
+            Assert.Equal(2, plan.Operations.Count);
+            Assert.All(plan.Operations, o =>
+            {
+                Assert.Equal(TagOperationKind.Skip, o.Kind);
+                Assert.Equal(SkipReason.NotEditable, o.Reason);
+            });
+        }
+
         [Fact]
         public void SkipsAnUnplacedElement()
         {
@@ -119,6 +161,17 @@ namespace ThreeDeeRoomTags.Workflow.Tests
             var operation = Assert.Single(plan.Operations);
             Assert.Equal(TagOperationKind.Skip, operation.Kind);
             Assert.Equal(SkipReason.NotPlaced, operation.Reason);
+        }
+
+        /// <summary>A skip is reported against the element it is about.</summary>
+        [Fact]
+        public void ASkipCarriesTheElementItIsFor()
+        {
+            var room = Room("room-1", placed: false);
+
+            var plan = TagPlanner.Plan(new[] { room }, NoTags(), updateExisting: true);
+
+            Assert.Same(room, Assert.Single(plan.Operations).Source);
         }
 
         [Theory]
@@ -184,6 +237,29 @@ namespace ThreeDeeRoomTags.Workflow.Tests
                 updateExisting: true);
 
             Assert.Equal("tag-first", Assert.Single(plan.Operations).ExistingTagId);
+        }
+
+        /// <summary>
+        /// The mirror of the case above: two elements with one identity and only one tag. One
+        /// tag cannot be moved to two places, so the first updates it and the second gets its
+        /// own. Covered for a host element and for a full linked identity, which take the same
+        /// exact-match path.
+        /// </summary>
+        [Theory]
+        [InlineData(null)]
+        [InlineData("link-A")]
+        public void DoesNotUpdateOneTagForTwoElementsWithTheSameIdentity(string link)
+        {
+            var plan = TagPlanner.Plan(
+                new[] { Room("room-1", link: link), Room("room-1", link: link) },
+                new[] { Tag("tag-a", StoredFor("room-1", link)) },
+                updateExisting: true);
+
+            Assert.Equal(2, plan.Operations.Count);
+            Assert.Equal(TagOperationKind.Update, plan.Operations[0].Kind);
+            Assert.Equal("tag-a", plan.Operations[0].ExistingTagId);
+            Assert.Equal(TagOperationKind.Create, plan.Operations[1].Kind);
+            Assert.Null(plan.Operations[1].ExistingTagId);
         }
 
         [Fact]
@@ -337,6 +413,44 @@ namespace ThreeDeeRoomTags.Workflow.Tests
         }
 
         /// <summary>
+        /// A legacy tag somebody else owns is left exactly as it is: not rewritten with the new
+        /// identity, and not replaced by a second tag on top of it.
+        /// </summary>
+        [Fact]
+        public void SkipsALegacyTagItMayNotEditRatherThanMigratingIt()
+        {
+            var plan = TagPlanner.Plan(
+                new[] { Room("room-1", link: "link-A") },
+                new[] { Tag("tag-legacy", "room-1", editable: false) },
+                updateExisting: true);
+
+            var operation = Assert.Single(plan.Operations);
+            Assert.Equal(TagOperationKind.Skip, operation.Kind);
+            Assert.Equal(SkipReason.NotEditable, operation.Reason);
+            Assert.Null(operation.ExistingTagId);
+            Assert.False(operation.IsLegacyMigration);
+        }
+
+        /// <summary>
+        /// Two legacy tags for one element: the first is adopted, as with exact matches. Pinned
+        /// as the current behaviour; the open harden-spatial-tagging-workflow change proposes
+        /// treating this as ambiguous instead, which would be a deliberate edit here.
+        /// </summary>
+        [Fact]
+        public void AdoptsTheFirstOfTwoLegacyTagsForTheSameElement()
+        {
+            var plan = TagPlanner.Plan(
+                new[] { Room("room-1", link: "link-A") },
+                new[] { Tag("legacy-first", "room-1"), Tag("legacy-second", "room-1") },
+                updateExisting: true);
+
+            var operation = Assert.Single(plan.Operations);
+            Assert.Equal(TagOperationKind.Update, operation.Kind);
+            Assert.Equal("legacy-first", operation.ExistingTagId);
+            Assert.True(operation.IsLegacyMigration);
+        }
+
+        /// <summary>
         /// A host tag's stored form has not changed, so adopting one is just an ordinary
         /// update — nothing is being migrated and the user should not be told it was.
         /// </summary>
@@ -446,6 +560,43 @@ namespace ThreeDeeRoomTags.Workflow.Tests
         {
             Assert.Empty(TagPlanner.Plan(new SpatialElementSnapshot[0], NoTags(), updateExisting: true).Operations);
             Assert.Empty(TagPlanner.Plan(null, NoTags(), updateExisting: true).Operations);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void TreatsNoTagListAsNoTags(bool updateExisting)
+        {
+            var plan = TagPlanner.Plan(new[] { Room("room-1") }, null, updateExisting);
+
+            Assert.Equal(TagOperationKind.Create, Assert.Single(plan.Operations).Kind);
+            Assert.Equal(0, plan.OrphanedTagCount);
+        }
+
+        [Fact]
+        public void IgnoresANullElement()
+        {
+            var room = Room("room-1");
+
+            var plan = TagPlanner.Plan(new[] { null, room }, NoTags(), updateExisting: true);
+
+            Assert.Same(room, Assert.Single(plan.Operations).Source);
+        }
+
+        /// <summary>
+        /// A null in the tag list is passed over everywhere the list is read: matching, legacy
+        /// matching, and counting orphans. The tags around it are still seen.
+        /// </summary>
+        [Fact]
+        public void IgnoresANullTag()
+        {
+            var plan = TagPlanner.Plan(
+                new[] { Room("room-1") },
+                new[] { null, Tag("tag-a", "room-1"), Tag("tag-gone", "room-deleted", sourceMissing: true) },
+                updateExisting: true);
+
+            Assert.Equal("tag-a", Assert.Single(plan.Operations).ExistingTagId);
+            Assert.Equal(1, plan.OrphanedTagCount);
         }
     }
 }
