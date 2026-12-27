@@ -7,7 +7,9 @@ namespace ThreeDeeRoomTags.Utilities
     {
         public static double ParseStringFeetAndInches(string inp)
         {
-            string expr = "^\\s*(?<minus>-)?\\s*(((?<feet>\\d+)(?<inch>\\d{2})(?<sixt>\\d{2}))|((?<feet>[\\d.]+)')?[\\s-]*((?<inch>\\d+)?[\\s-]*((?<numer>\\d+)/(?<denom>\\d+))?\")?)\\s*$";
+            // The (?![\d/]) after whole inches stops the engine backtracking into a numerator:
+            // without it "15/16\"" matched as inch=1 plus 5/16 and read as 1.3125, not 0.9375.
+            string expr = "^\\s*(?<minus>-)?\\s*(((?<feet>\\d+)(?<inch>\\d{2})(?<sixt>\\d{2}))|((?<feet>[\\d.]+)')?[\\s-]*((?<inch>\\d+(?![\\d/]))?[\\s-]*((?<numer>\\d+)/(?<denom>\\d+))?\")?)\\s*$";
             Match m = new Regex(expr).Match(inp);
             if (!m.Success || inp.Trim() == "")
             {
@@ -37,7 +39,11 @@ namespace ThreeDeeRoomTags.Utilities
             int sixt = m.Groups["sixt"].Success ? Convert.ToInt32(m.Groups["sixt"].Value) : 0;
             int numer = m.Groups["numer"].Success ? Convert.ToInt32(m.Groups["numer"].Value) : 0;
             int denom = m.Groups["denom"].Success ? Convert.ToInt32(m.Groups["denom"].Value) : 1;
-            return sign * (feet * 12 + inch + sixt / 16.0 + numer / Convert.ToDouble(denom));
+            double inches = sign * (feet * 12 + inch + sixt / 16.0 + numer / Convert.ToDouble(denom));
+
+            // A zero denominator gives Infinity or NaN, and both pass the callers' "<= 0 means
+            // unreadable" checks, so they would be saved and written to the family type.
+            return double.IsFinite(inches) ? inches : 0;
         }
     }
 }

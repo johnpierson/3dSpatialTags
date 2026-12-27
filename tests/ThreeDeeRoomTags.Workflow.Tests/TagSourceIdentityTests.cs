@@ -46,6 +46,34 @@ namespace ThreeDeeRoomTags.Workflow.Tests
         }
 
         /// <summary>
+        /// The stored form is written into users' models and outlives any build of this tool,
+        /// so it is pinned as a literal. A round trip alone cannot see a change that is
+        /// consistent in both directions — reordering the parts, or changing the separator —
+        /// and either would leave every linked tag already saved matching nothing.
+        /// </summary>
+        [Fact]
+        public void ALinkedElementIsStoredAsLinkThenElement()
+        {
+            Assert.Equal(
+                "link:" + LinkA + "|" + RoomId,
+                new TagSourceIdentity(RoomId, LinkA).ToStoredValue());
+        }
+
+        /// <summary>
+        /// The other half of the same contract: a value already sitting on a tag, written by
+        /// whatever version wrote it, reads back as the placement it names.
+        /// </summary>
+        [Fact]
+        public void ReadsALinkedValueAlreadyOnATag()
+        {
+            Assert.True(TagSourceIdentity.TryParse("link:" + LinkA + "|" + RoomId, out var parsed, out var isLegacy));
+
+            Assert.False(isLegacy);
+            Assert.Equal(RoomId, parsed.SourceId);
+            Assert.Equal(LinkA, parsed.LinkInstanceId);
+        }
+
+        /// <summary>
         /// The whole point of the change: one room, read through two placements of the same
         /// linked file, is two different things to tag.
         /// </summary>
