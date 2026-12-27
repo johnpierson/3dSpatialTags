@@ -115,6 +115,11 @@ The add-in SHALL update a matching editable tag instead of creating a duplicate 
 - **WHEN** the document contains tags recording source elements that no longer exist in the document being read
 - **THEN** the add-in reports how many and leaves them in place
 
+#### Scenario: Report tags whose room was deleted but remains in the project
+
+- **WHEN** update mode is enabled, a selected spatial element has no point location, and a tag records exactly its source identity
+- **THEN** the add-in leaves that tag unchanged and in place, and counts it once among the tags whose element is gone
+
 ### Requirement: Duplicate warning handling
 
 The add-in SHALL suppress duplicate-instance warnings only for tags it placed on top of its own tags in the same run.

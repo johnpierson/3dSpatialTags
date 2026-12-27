@@ -34,6 +34,7 @@ namespace ThreeDeeRoomTags.Tagging
             var byIdentity = IndexByStoredValue(considered);
             var legacyBySourceId = IndexLegacyBySourceId(considered);
             var claimed = new HashSet<string>(StringComparer.Ordinal);
+            var unplaced = new HashSet<string>(StringComparer.Ordinal);
 
             foreach (var source in sources)
             {
@@ -41,10 +42,16 @@ namespace ThreeDeeRoomTags.Tagging
 
                 // Order matters and matches what the placement loop did: an unplaced element
                 // is rejected before its name is looked at, and both are rejected before any
-                // existing tag is considered.
+                // existing tag is matched. An unplaced element's tags are still reported below,
+                // because that is what deleting a room from a plan view leaves behind; a blank
+                // name or number is a room that is still there, and its tag is left alone.
                 if (!source.IsPlaced)
                 {
                     plan.Operations.Add(Skip(source, SkipReason.NotPlaced));
+
+                    // Remembered rather than matched: its tags are reported, never adopted.
+                    if (considered != null) unplaced.Add(source.Identity.ToStoredValue());
+
                     continue;
                 }
 
@@ -85,7 +92,7 @@ namespace ThreeDeeRoomTags.Tagging
                 });
             }
 
-            plan.OrphanedTagCount = CountOrphans(existingTags, claimed);
+            plan.OrphanedTagCount = CountOrphans(existingTags, claimed, unplaced);
 
             return plan;
         }
@@ -181,12 +188,24 @@ namespace ThreeDeeRoomTags.Tagging
         /// <summary>
         /// How many tags name an element that is no longer there.
         ///
-        /// Only tags the caller has told us about — it decides which are in the scope being
-        /// tagged, because a tag for a room in a different phase is not an orphan. A tag this
-        /// run just adopted is never one either, whatever the caller thinks: it has a live
-        /// element sitting in front of it.
+        /// Two ways for that to be true. The element is gone from its document, which the
+        /// caller answers as <see cref="ExistingTagSnapshot.SourceMissing"/> — only for tags in
+        /// the scope being tagged, because a tag for a room in a different phase is not an
+        /// orphan. Or the element is still in the document but unplaced, which is what Revit
+        /// leaves behind when a room is deleted from a plan view: same id, so the caller finds
+        /// it, but no location, so nothing will ever update its tag. Those are matched on the
+        /// exact identity only; a bare-id legacy tag might belong to the host or to another
+        /// placement, and is not this run's to call stale.
+        ///
+        /// A tag this run just adopted is never an orphan, whatever the caller thinks: it has
+        /// a live element sitting in front of it. And a tag is counted once, however many
+        /// reasons it has.
         /// </summary>
-        private static int CountOrphans(IReadOnlyList<ExistingTagSnapshot> existingTags, HashSet<string> claimed)
+        /// <param name="unplaced">Stored identities of the unplaced elements in scope.</param>
+        private static int CountOrphans(
+            IReadOnlyList<ExistingTagSnapshot> existingTags,
+            HashSet<string> claimed,
+            HashSet<string> unplaced)
         {
             if (existingTags is null) return 0;
 
@@ -194,14 +213,19 @@ namespace ThreeDeeRoomTags.Tagging
 
             foreach (var tag in existingTags)
             {
-                if (tag is null || !tag.SourceMissing) continue;
-                if (claimed.Contains(tag.TagId)) continue;
+                if (tag is null || claimed.Contains(tag.TagId)) continue;
+                if (!tag.SourceMissing && !NamesAnUnplacedElement(tag, unplaced)) continue;
 
                 orphans++;
             }
 
             return orphans;
         }
+
+        private static bool NamesAnUnplacedElement(ExistingTagSnapshot tag, HashSet<string> unplaced) =>
+            unplaced.Count > 0
+            && TagSourceIdentity.TryResolve(tag.StoredSourceId, tag.SourceLinkInstanceId, out var identity, out _)
+            && unplaced.Contains(identity.ToStoredValue());
 
         private static TagOperation Skip(SpatialElementSnapshot source, SkipReason reason) => new TagOperation
         {
