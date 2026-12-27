@@ -7,7 +7,9 @@ namespace ThreeDeeRoomTags.Utilities
     {
         public static double ParseStringFeetAndInches(string inp)
         {
-            string expr = "^\\s*(?<minus>-)?\\s*(((?<feet>\\d+)(?<inch>\\d{2})(?<sixt>\\d{2}))|((?<feet>[\\d.]+)')?[\\s-]*((?<inch>\\d+)?[\\s-]*((?<numer>\\d+)/(?<denom>\\d+))?\")?)\\s*$";
+            // The (?![\d/]) after whole inches stops the engine backtracking into a numerator:
+            // without it "15/16\"" matched as inch=1 plus 5/16 and read as 1.3125, not 0.9375.
+            string expr = "^\\s*(?<minus>-)?\\s*(((?<feet>\\d+)(?<inch>\\d{2})(?<sixt>\\d{2}))|((?<feet>[\\d.]+)')?[\\s-]*((?<inch>\\d+(?![\\d/]))?[\\s-]*((?<numer>\\d+)/(?<denom>\\d+))?\")?)\\s*$";
             Match m = new Regex(expr).Match(inp);
             if (!m.Success || inp.Trim() == "")
             {
